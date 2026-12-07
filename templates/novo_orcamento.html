@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novo Orçamento | Toque de Amor</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 30px 15px;
+            background: #fff7f8;
+            font-family: 'Montserrat', sans-serif;
+            color: #44343a;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            padding: 35px;
+            border-radius: 15px;
+            box-shadow: 0 4px 18px rgba(100, 50, 65, 0.08);
+        }
+
+        h1 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 40px;
+            text-align: center;
+            color: #873e59;
+            margin: 0 0 8px;
+        }
+
+        .descricao {
+            text-align: center;
+            color: #666;
+            font-size: 13px;
+            margin: 0 0 30px;
+        }
+
+        h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 25px;
+            color: #873e59;
+            border-bottom: 1px solid #ead5dc;
+            padding-bottom: 8px;
+            margin-top: 28px;
+        }
+
+        .campo { margin-bottom: 17px; }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #e3cbd3;
+            border-radius: 7px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 14px;
+            color: #44343a;
+            background: white;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #873e59;
+            box-shadow: 0 0 0 2px rgba(135, 62, 89, 0.10);
+        }
+
+        .linha-produto {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 15px;
+            align-items: end;
+            padding: 15px;
+            margin-bottom: 12px;
+            background: #fff9fa;
+            border: 1px solid #f0dfe4;
+            border-radius: 9px;
+        }
+
+        .subtotal-geral {
+            max-width: 300px;
+            margin: 22px 0 10px auto;
+        }
+
+        .subtotal-geral input {
+            font-size: 20px;
+            font-weight: 700;
+            color: #873e59;
+            background: #fff7f8;
+            text-align: right;
+        }
+
+        .botoes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        button, .voltar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 22px;
+            border: none;
+            border-radius: 7px;
+            background: #873e59;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 13px;
+        }
+
+        button:hover, .voltar:hover { background: #6f3048; }
+        .voltar { background: #ead5dc; color: #51363f; }
+        .voltar:hover { background: #dfc0ca; }
+        .adicionar { background: #d9a4aa; }
+        .adicionar:hover { background: #c88993; }
+
+        .mensagem {
+            padding: 12px 15px;
+            margin-bottom: 18px;
+            border-radius: 7px;
+            background: #fff0f0;
+            color: #873e59;
+            font-size: 13px;
+        }
+
+        @media (max-width: 600px) {
+            .container { padding: 22px; }
+            .linha-produto { grid-template-columns: 1fr; gap: 0; }
+            .botoes { flex-direction: column; }
+            .botoes button, .botoes a { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Novo Orçamento</h1>
+    <p class="descricao">Monte uma proposta de valores para apresentar ao cliente.</p>
+
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+        {% for categoria, mensagem in mensagens %}
+            <div class="mensagem">{{ mensagem }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('novo_orcamento') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <h2>Dados do Cliente</h2>
+        <div class="campo">
+            <label for="cliente_nome">Nome do cliente</label>
+            <input type="text" id="cliente_nome" name="cliente_nome"
+                   value="{{ cliente_nome|default('') }}" maxlength="120" required>
+        </div>
+
+        <h2>Produtos do Orçamento</h2>
+        <div id="lista_produtos">
+            <div class="linha-produto">
+                <div class="campo">
+                    <label>Produto</label>
+                    <select name="produto_id[]" class="produto-select" required>
+                        <option value="">Selecione um produto</option>
+                        {% for produto in produtos %}
+                            <option value="{{ produto['id'] }}" data-preco="{{ produto['preco'] }}">
+                                {{ produto['nome'] }} — R$ {{ "%.2f"|format(produto['preco']) }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="campo">
+                    <label>Quantidade</label>
+                    <input type="number" name="quantidade[]" class="quantidade"
+                           min="1" step="1" value="1" required>
+                </div>
+                <div class="campo">
+                    <label>Subtotal</label>
+                    <input type="text" class="subtotal-item" value="R$ 0,00" readonly>
+                </div>
+            </div>
+        </div>
+
+        <button type="button" class="adicionar" onclick="adicionarProduto()">
+            + Adicionar outro produto
+        </button>
+
+        <div class="campo subtotal-geral">
+            <label for="total_orcamento">Valor total do orçamento</label>
+            <input type="text" id="total_orcamento" value="R$ 0,00" readonly>
+        </div>
+
+        <div class="botoes">
+            <button type="submit">Gerar PDF do Orçamento</button>
+            <a href="{{ url_for('inicio') }}" class="voltar">Voltar ao menu</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    function formatarMoeda(valor) {
+        return valor.toLocaleString('pt-BR', {
+            style: 'currency',
+            currency: 'BRL'
+        });
+    }
+
+    function adicionarProduto() {
+        const lista = document.getElementById('lista_produtos');
+        const primeiraLinha = lista.querySelector('.linha-produto');
+        const novaLinha = primeiraLinha.cloneNode(true);
+
+        novaLinha.querySelector('.produto-select').value = '';
+        novaLinha.querySelector('.quantidade').value = 1;
+        novaLinha.querySelector('.subtotal-item').value = 'R$ 0,00';
+
+        lista.appendChild(novaLinha);
+        calcularTotais();
+    }
+
+    function calcularTotais() {
+        const linhas = document.querySelectorAll('.linha-produto');
+        let total = 0;
+
+        linhas.forEach(function(linha) {
+            const select = linha.querySelector('.produto-select');
+            const quantidade = linha.querySelector('.quantidade');
+            const subtotalCampo = linha.querySelector('.subtotal-item');
+            const opcao = select.options[select.selectedIndex];
+            const preco = Number(opcao.dataset.preco || 0);
+            const qtd = Math.max(0, Number(quantidade.value || 0));
+            const subtotal = preco * qtd;
+
+            subtotalCampo.value = formatarMoeda(subtotal);
+            total += subtotal;
+        });
+
+        document.getElementById('total_orcamento').value = formatarMoeda(total);
+    }
+
+    document.getElementById('lista_produtos').addEventListener('change', calcularTotais);
+    document.getElementById('lista_produtos').addEventListener('input', function(event) {
+        if (event.target.classList.contains('quantidade')) {
+            calcularTotais();
+        }
+    });
+
+    calcularTotais();
+</script>
+</body>
+</html>

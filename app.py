@@ -5,6 +5,7 @@ from flask import (
 from flask_wtf.csrf import CSRFProtect
 import sqlite3
 import os
+from io import BytesIO
 from functools import wraps
 from getpass import getpass
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -1118,6 +1119,342 @@ def novo_pedido():
         "novo_pedido.html",
         produtos=lista_produtos
     )
+
+
+# =====================================================
+# NOVO ORÇAMENTO
+# =====================================================
+
+@app.route("/novo_orcamento", methods=["GET", "POST"])
+@login_obrigatorio
+def novo_orcamento():
+
+    if request.method == "POST":
+
+        cliente_nome = request.form.get("cliente_nome", "").strip()
+        produto_ids = request.form.getlist("produto_id[]")
+        quantidades = request.form.getlist("quantidade[]")
+
+        if not cliente_nome:
+            flash("Informe o nome do cliente para gerar o orçamento.", "erro")
+        else:
+            conexao = conectar_banco()
+
+            try:
+                itens = []
+                total_centavos = 0
+
+                for produto_id, quantidade in zip(produto_ids, quantidades):
+                    if not produto_id:
+                        continue
+
+                    try:
+                        quantidade = int(quantidade)
+                    except (TypeError, ValueError):
+                        raise ValueError("Informe uma quantidade válida.")
+
+                    if quantidade <= 0:
+                        raise ValueError("A quantidade deve ser maior que zero.")
+
+                    produto = conexao.execute("""
+                        SELECT id, nome, preco
+                        FROM produtos
+                        WHERE id = ? AND ativo = 1
+                    """, (produto_id,)).fetchone()
+
+                    if produto is None:
+                        raise ValueError(
+                            "Um dos produtos selecionados não está disponível."
+                        )
+
+                    preco_centavos = decimal_para_centavos(produto["preco"])
+                    subtotal_item = preco_centavos * quantidade
+
+                    itens.append({
+                        "nome": produto["nome"],
+                        "preco": preco_centavos,
+                        "quantidade": quantidade,
+                        "subtotal": subtotal_item
+                    })
+                    total_centavos += subtotal_item
+
+                if not itens:
+                    raise ValueError("Selecione pelo menos um produto.")
+
+            except (ValueError, TypeError) as erro:
+                conexao.close()
+                flash(str(erro), "erro")
+                lista_produtos = buscar_produtos_ativos()
+                return render_template(
+                    "novo_orcamento.html",
+                    produtos=lista_produtos,
+                    cliente_nome=cliente_nome
+                )
+            finally:
+                # A conexão é somente de leitura nesta funcionalidade.
+                try:
+                    conexao.close()
+                except Exception:
+                    pass
+
+            # O PDF é criado em memória: nenhum pedido ou orçamento é
+            # gravado nas tabelas do banco de dados.
+            arquivo_pdf = BytesIO()
+
+            bordo = colors.HexColor("#873e59")
+            rosa = colors.HexColor("#f8e9ed")
+            rosa_claro = colors.HexColor("#fff7f8")
+            cinza = colors.HexColor("#666666")
+            texto = colors.HexColor("#44343a")
+            branco = colors.white
+
+            documento = SimpleDocTemplate(
+                arquivo_pdf,
+                pagesize=A4,
+                rightMargin=2 * cm,
+                leftMargin=2 * cm,
+                topMargin=1.6 * cm,
+                bottomMargin=2 * cm
+            )
+            largura_tabela = 17 * cm
+
+            def desenhar_pagina(canvas, doc):
+                canvas.saveState()
+                largura_pagina, altura_pagina = A4
+                canvas.setStrokeColor(rosa)
+                canvas.setLineWidth(0.7)
+                canvas.roundRect(
+                    1.1 * cm, 1.1 * cm,
+                    largura_pagina - 2.2 * cm,
+                    altura_pagina - 2.2 * cm,
+                    8, stroke=1, fill=0
+                )
+                canvas.setStrokeColor(rosa)
+                canvas.setLineWidth(0.5)
+                canvas.line(
+                    2 * cm, 1.65 * cm,
+                    largura_pagina - 2 * cm, 1.65 * cm
+                )
+                canvas.setFont("MontserratRegular", 7)
+                canvas.setFillColor(cinza)
+                canvas.drawCentredString(
+                    largura_pagina / 2,
+                    1.3 * cm,
+                    "Toque de Amor - Variedades em Doces Gourmet"
+                )
+                canvas.restoreState()
+
+            estilos = getSampleStyleSheet()
+            estilo_titulo = ParagraphStyle(
+                "TituloOrcamentoToque",
+                parent=estilos["Title"],
+                fontName="CormorantMedium",
+                fontSize=26,
+                leading=30,
+                textColor=bordo,
+                alignment=TA_CENTER,
+                spaceAfter=4
+            )
+            estilo_subtitulo = ParagraphStyle(
+                "SubtituloOrcamentoToque",
+                parent=estilos["Normal"],
+                fontName="CormorantItalic",
+                fontSize=12,
+                leading=16,
+                textColor=bordo,
+                alignment=TA_CENTER,
+                spaceAfter=13
+            )
+            estilo_normal = ParagraphStyle(
+                "NormalOrcamentoToque",
+                parent=estilos["Normal"],
+                fontName="MontserratRegular",
+                fontSize=8,
+                leading=12,
+                textColor=texto
+            )
+            estilo_cliente = ParagraphStyle(
+                "ClienteOrcamentoToque",
+                parent=estilo_normal,
+                fontName="MontserratSemiBold",
+                fontSize=9,
+                textColor=bordo
+            )
+            estilo_cabecalho = ParagraphStyle(
+                "CabecalhoOrcamentoToque",
+                parent=estilo_normal,
+                fontName="MontserratSemiBold",
+                fontSize=8,
+                textColor=branco,
+                alignment=TA_CENTER
+            )
+            estilo_total_label = ParagraphStyle(
+                "TotalLabelOrcamentoToque",
+                parent=estilo_normal,
+                fontName="MontserratSemiBold",
+                fontSize=10,
+                textColor=bordo,
+                alignment=TA_RIGHT
+            )
+            estilo_total_valor = ParagraphStyle(
+                "TotalValorOrcamentoToque",
+                parent=estilo_normal,
+                fontName="MontserratSemiBold",
+                fontSize=16,
+                textColor=bordo,
+                alignment=TA_RIGHT
+            )
+
+            conteudo = []
+            caminho_logo = os.path.join(app.root_path, "static", "Logo.png")
+            if os.path.exists(caminho_logo):
+                logo = Image(
+                    caminho_logo,
+                    width=5 * cm,
+                    height=3 * cm,
+                    kind="proportional"
+                )
+                logo.hAlign = "CENTER"
+                conteudo.append(logo)
+
+            conteudo.append(Spacer(1, 5))
+            conteudo.append(Paragraph("ORÇAMENTO", estilo_titulo))
+            conteudo.append(Paragraph(
+                "Toque de Amor - Variedades em Doces Gourmet",
+                estilo_subtitulo
+            ))
+
+            linha_decorativa = Table(
+                [[""]],
+                colWidths=[largura_tabela],
+                rowHeights=[1.2]
+            )
+            linha_decorativa.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1), rosa),
+                ("LINEBELOW", (0, 0), (-1, -1), 0.5, bordo)
+            ]))
+            conteudo.append(linha_decorativa)
+            conteudo.append(Spacer(1, 14))
+
+            tabela_cliente = Table(
+                [[
+                    Paragraph("CLIENTE", estilo_cliente),
+                    Paragraph(escape(cliente_nome), estilo_normal)
+                ]],
+                colWidths=[3.5 * cm, 13.5 * cm]
+            )
+            tabela_cliente.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1), rosa_claro),
+                ("BOX", (0, 0), (-1, -1), 0.6, rosa),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 9),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 9),
+                ("TOPPADDING", (0, 0), (-1, -1), 10),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 10)
+            ]))
+            conteudo.append(tabela_cliente)
+            conteudo.append(Spacer(1, 18))
+
+            dados_itens = [[
+                Paragraph("PRODUTO / SABOR", estilo_cabecalho),
+                Paragraph("QTD.", estilo_cabecalho),
+                Paragraph("VALOR UNIT.", estilo_cabecalho),
+                Paragraph("SUBTOTAL", estilo_cabecalho)
+            ]]
+            for item in itens:
+                dados_itens.append([
+                    Paragraph(escape(item["nome"]), estilo_normal),
+                    str(item["quantidade"]),
+                    formatar_moeda(item["preco"]),
+                    formatar_moeda(item["subtotal"])
+                ])
+
+            tabela_itens = Table(
+                dados_itens,
+                colWidths=[7.2 * cm, 1.5 * cm, 4.0 * cm, 4.3 * cm],
+                repeatRows=1
+            )
+            tabela_itens.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), bordo),
+                ("GRID", (0, 0), (-1, -1), 0.4, rosa),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [branco, rosa_claro]),
+                ("FONTNAME", (0, 1), (-1, -1), "MontserratRegular"),
+                ("FONTSIZE", (0, 1), (-1, -1), 8),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("ALIGN", (1, 1), (1, -1), "CENTER"),
+                ("ALIGN", (2, 1), (-1, -1), "RIGHT"),
+                ("ALIGN", (1, 0), (-1, 0), "CENTER"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 9),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 9)
+            ]))
+            conteudo.append(tabela_itens)
+            conteudo.append(Spacer(1, 16))
+
+            tabela_total = Table(
+                [[
+                    Paragraph("TOTAL DO ORÇAMENTO", estilo_total_label),
+                    Paragraph(formatar_moeda(total_centavos), estilo_total_valor)
+                ]],
+                colWidths=[10 * cm, 7 * cm]
+            )
+            tabela_total.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1), rosa),
+                ("BOX", (0, 0), (-1, -1), 0.7, rosa),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                ("TOPPADDING", (0, 0), (-1, -1), 12),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 12)
+            ]))
+            conteudo.append(tabela_total)
+            conteudo.append(Spacer(1, 22))
+
+            estilo_final = ParagraphStyle(
+                "FinalOrcamentoToque",
+                parent=estilo_subtitulo,
+                fontSize=14,
+                spaceAfter=0
+            )
+            conteudo.append(Paragraph(
+                "Será um prazer adoçar seu momento!",
+                estilo_final
+            ))
+
+            documento.build(
+                conteudo,
+                onFirstPage=desenhar_pagina,
+                onLaterPages=desenhar_pagina
+            )
+            arquivo_pdf.seek(0)
+
+            return send_file(
+                arquivo_pdf,
+                as_attachment=True,
+                download_name="Toque_de_Amor_Orcamento.pdf",
+                mimetype="application/pdf"
+            )
+
+    lista_produtos = buscar_produtos_ativos()
+    return render_template(
+        "novo_orcamento.html",
+        produtos=lista_produtos,
+        cliente_nome=""
+    )
+
+
+def buscar_produtos_ativos():
+    conexao = conectar_banco()
+    try:
+        return conexao.execute("""
+            SELECT id, nome, preco
+            FROM produtos
+            WHERE ativo = 1
+            ORDER BY categoria, nome
+        """).fetchall()
+    finally:
+        conexao.close()
 
 
 # =====================================================

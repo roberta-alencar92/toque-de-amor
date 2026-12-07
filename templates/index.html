@@ -1,11 +1,8 @@
-
 <!DOCTYPE html>
 <html lang="pt-br">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Toque de Amor - Sistema de Pedidos</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
@@ -82,44 +79,28 @@
         }
     </style>
 </head>
-
 <body>
-
-    <img
-        src="{{ url_for('static', filename='Logo.png') }}"
-        alt="Logo Toque de Amor"
-        class="logo"
-    >
+    <img src="{{ url_for('static', filename='Logo.png') }}"
+         alt="Logo Toque de Amor" class="logo">
 
     <h2>Sistema de Pedidos</h2>
 
     <div class="menu">
+        <a href="{{ url_for('novo_pedido') }}" class="botao">Novo Pedido</a>
 
-        <a href="{{ url_for('novo_pedido') }}" class="botao">
-            Novo Pedido
-        </a>
+        <a href="{{ url_for('novo_orcamento') }}" class="botao">Novo Orçamento</a>
 
-        <a href="{{ url_for('produtos') }}" class="botao">
-            Produtos
-        </a>
+        <a href="{{ url_for('produtos') }}" class="botao">Produtos</a>
 
-        <a href="{{ url_for('pedidos') }}" class="botao">
-            Histórico de Pedidos
-        </a>
+        <a href="{{ url_for('pedidos') }}" class="botao">Histórico de Pedidos</a>
 
-        <a href="{{ url_for('relatorios') }}" class="botao">
-            Relatórios
-        </a>
+        <a href="{{ url_for('relatorios') }}" class="botao">Relatórios</a>
 
-        <a href="{{ url_for('sair') }}" class="botao botao-sair">
-            Sair do Sistema
-        </a>
-
+        <a href="{{ url_for('sair') }}" class="botao botao-sair">Sair do Sistema</a>
     </div>
 
     <footer>
         Toque de Amor - Confeitaria Gourmet
     </footer>
-
 </body>
 </html>
