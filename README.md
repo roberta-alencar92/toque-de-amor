@@ -1,10 +1,10 @@
 # 🍫 Toque de Amor — Sistema de Gestão de Confeitaria
 
-Sistema web desenvolvido para auxiliar na gestão de pedidos, produtos e informações comerciais da confeitaria **Toque de Amor**.
+Sistema web desenvolvido para auxiliar na gestão de pedidos, produtos, orçamentos e informações comerciais da confeitaria **Toque de Amor**.
 
-O projeto nasceu com o objetivo de facilitar a organização da rotina da confeitaria, centralizando informações e oferecendo ferramentas para tornar o gerenciamento dos pedidos mais simples, prático e eficiente.
+O projeto nasceu com o objetivo de facilitar a organização da rotina da confeitaria, centralizando informações e oferecendo ferramentas para tornar o gerenciamento das atividades mais simples, prático e eficiente.
 
-Atualmente, o sistema conta com uma interface personalizada, desenvolvida especialmente para a identidade visual da marca.
+O sistema conta com uma interface personalizada, desenvolvida especialmente para a identidade visual da marca, além de funcionalidades para gerenciamento de produtos, controle de pedidos, geração de relatórios e elaboração de orçamentos em PDF.
 
 ---
 
@@ -16,6 +16,10 @@ Atualmente, o sistema conta com uma interface personalizada, desenvolvida especi
 - **Gestão de pedidos:** registro e acompanhamento de pedidos de clientes.
 - **Controle de entregas:** informações sobre retirada, entrega, endereço e frete.
 - **Formas de pagamento:** registro da modalidade de pagamento dos pedidos.
+- **Novo Orçamento:** criação de orçamentos independentes, com seleção de produtos e definição de quantidades.
+- **Cálculo automático:** cálculo de valores unitários, subtotais e total do orçamento.
+- **Orçamentos em PDF:** geração de documentos personalizados com o nome do cliente, produtos selecionados, quantidades e valores.
+- **Independência entre orçamento e pedido:** os orçamentos não são registrados como pedidos e não aparecem no histórico de pedidos.
 - **Relatórios:** geração de relatórios em PDF.
 - **Banco de dados:** armazenamento das informações utilizando SQLite.
 
@@ -34,6 +38,7 @@ Atualmente, o sistema conta com uma interface personalizada, desenvolvida especi
 | ReportLab | Geração de documentos PDF |
 | Gunicorn | Servidor de aplicação |
 | Git e GitHub | Controle de versão e hospedagem do código |
+| Render | Hospedagem da aplicação |
 
 ---
 
@@ -57,6 +62,7 @@ App/
 │   ├── produtos.html
 │   ├── pedidos.html
 │   ├── novo_pedido.html
+│   ├── novo_orcamento.html
 │   ├── relatorios.html
 │   └── login.html
 │
@@ -131,6 +137,8 @@ O sistema possui uma versão publicada na plataforma Render:
 
 **https://toque-de-amor.onrender.com**
 
+A aplicação é integrada ao repositório GitHub, permitindo atualizar a versão hospedada a partir das alterações publicadas no código.
+
 A disponibilidade e a persistência dos dados dependem das configurações do serviço de hospedagem.
 
 ---
@@ -141,6 +149,7 @@ A disponibilidade e a persistência dos dados dependem das configurações do se
 - Proteção CSRF nos formulários.
 - Credenciais e chaves secretas configuradas por variáveis de ambiente.
 - Arquivos de banco de dados e backups locais excluídos do controle de versão.
+- Validação dos dados enviados pelos formulários antes do processamento.
 
 **Importante:** a versão gratuita de hospedagem utiliza armazenamento efêmero. Antes de utilizar o sistema com dados reais da confeitaria, é necessário configurar uma solução de banco de dados persistente e validar a estratégia de backups.
 
@@ -150,9 +159,10 @@ A disponibilidade e a persistência dos dados dependem das configurações do se
 
 O **Toque de Amor** é um projeto desenvolvido com dedicação, aprendizado e o propósito de transformar uma necessidade real em uma solução tecnológica.
 
-Mais do que um sistema de gestão, representa a aplicação prática de conhecimentos em desenvolvimento web, organização de dados e automação de processos.
+Mais do que um sistema de gestão, representa a aplicação prática de conhecimentos em desenvolvimento web, organização de dados, banco de dados e automação de processos.
 
-**Desenvolvimento:** Roberta Alencar  
+**Desenvolvimento:** Roberta Alencar
+
 **Projeto:** Toque de Amor — Sistema de Gestão de Confeitaria
 
 ---
