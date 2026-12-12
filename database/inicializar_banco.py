@@ -53,7 +53,6 @@ PRODUTOS_INICIAIS = [
     ("Gourmet - Ninho com Nutella", "Gourmet", 2.15, "Unidade"),
     ("Gourmet - Brigadeiro Branco", "Gourmet", 2.15, "Unidade"),
     ("Gourmet - Romeu & Julieta", "Gourmet", 2.15, "Unidade"),
-    ("Gourmet - Surpresa de Uva", "Gourmet", 2.15, "Unidade"),
     ("Gourmet - Caramelo Salgado", "Gourmet", 2.15, "Unidade"),
     ("Gourmet - Sensação", "Gourmet", 2.15, "Unidade"),
 
